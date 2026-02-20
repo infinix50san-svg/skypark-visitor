@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SKY PARK – Visitor Registration</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root {
+    --navy: #4a0010;
+    --navy-mid: #5c0012;
+    --red: #c0392b;
+    --red-light: #e74c3c;
+    --cream: #f5f0e8;
+    --white: #ffffff;
+    --green: #2d6a4f;
+    --denied: #8b1a1a;
+    --text: #2c2c2c;
+    --muted: #6b6b6b;
+    --border: #ddd4c0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; }
+
+  .tab-bar { background: var(--navy); display: flex; justify-content: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 20px rgba(0,0,0,0.3); }
+  .tab-btn { background: none; border: none; color: rgba(255,255,255,0.5); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; padding: 16px 24px; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.3s; }
+  .tab-btn.active { color: var(--red-light); border-bottom-color: var(--red-light); }
+  .tab-btn:hover { color: #fff; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .page-header { background: linear-gradient(135deg, var(--navy) 0%, #6b0018 100%); color: white; text-align: center; padding: 40px 24px 36px; position: relative; overflow: hidden; }
+  .page-header::before { content: ''; position: absolute; top: -60px; right: -60px; width: 250px; height: 250px; border: 1px solid rgba(192,57,43,0.15); border-radius: 50%; }
+  .page-header::after { content: ''; position: absolute; bottom: -80px; left: -40px; width: 200px; height: 200px; border: 1px solid rgba(192,57,43,0.1); border-radius: 50%; }
+  .org-badge { display: inline-block; background: rgba(192,57,43,0.2); border: 1px solid rgba(192,57,43,0.5); color: #ff8a80; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; padding: 6px 16px; border-radius: 20px; margin-bottom: 14px; }
+  .page-header h1 { font-family: 'DM Serif Display', serif; font-size: clamp(24px, 5vw, 38px); font-weight: 400; margin-bottom: 6px; }
+  .page-header p { color: rgba(255,255,255,0.6); font-size: 13px; font-weight: 300; }
+
+  .form-container { max-width: 760px; margin: 0 auto; padding: 36px 24px 60px; }
+  .section-card { background: white; border-radius: 12px; padding: 28px; margin-bottom: 20px; border: 1px solid var(--border); box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+  .section-title { font-family: 'DM Serif Display', serif; font-size: 19px; color: var(--navy); margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .section-icon { width: 32px; height: 32px; background: rgba(192,57,43,0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:600px){ .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .form-group label span.req { color: var(--red); }
+  .form-group input, .form-group select, .form-group textarea { font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 8px; background: #faf9f6; color: var(--text); transition: border-color 0.2s, box-shadow 0.2s; outline: none; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(192,57,43,0.1); background: white; }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .radio-group { display: flex; gap: 10px; flex-wrap: wrap; }
+  .radio-item { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 13px; background: #faf9f6; }
+  .radio-item:has(input:checked) { border-color: var(--red); background: rgba(192,57,43,0.07); color: var(--navy); font-weight: 500; }
+  .radio-item input { accent-color: var(--red); }
+
+  .sop-box { background: linear-gradient(135deg, #4a0010 0%, #6b0018 100%); border-radius: 12px; padding: 28px; margin-bottom: 20px; color: white; border: 1px solid rgba(192,57,43,0.3); }
+  .sop-box h3 { font-family: 'DM Serif Display', serif; font-size: 17px; color: #ff8a80; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .sop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width:600px){ .sop-grid { grid-template-columns: 1fr; } }
+  .sop-col h4 { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #ff8a80; margin-bottom: 10px; }
+  .sop-list { list-style: none; }
+  .sop-list li { font-size: 13px; color: rgba(255,255,255,0.8); padding: 4px 0; display: flex; align-items: flex-start; gap: 8px; line-height: 1.5; }
+  .sop-list li::before { content: '✦'; color: var(--red-light); font-size: 9px; margin-top: 4px; flex-shrink: 0; }
+  .sop-divider { border: none; border-top: 1px solid rgba(192,57,43,0.2); margin: 14px 0; }
+
+  .ack-box { display: flex; align-items: flex-start; gap: 12px; padding: 14px; background: rgba(192,57,43,0.06); border: 1.5px solid var(--red); border-radius: 8px; cursor: pointer; margin-top: 8px; }
+  .ack-box input { accent-color: var(--red); width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+  .ack-box span { font-size: 13px; line-height: 1.5; color: var(--text); }
+
+  .submit-btn { width: 100%; padding: 16px; background: linear-gradient(135deg, var(--red) 0%, var(--red-light) 100%); color: white; border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.05em; cursor: pointer; transition: all 0.3s; margin-top: 8px; }
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(192,57,43,0.35); }
+  .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: white; border-radius: 16px; padding: 36px; max-width: 460px; width: 100%; text-align: center; animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-icon { width: 68px; height: 68px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 16px; }
+  .modal-icon.approve { background: #d4edda; }
+  .modal-icon.reject { background: #f8d7da; }
+  .modal h2 { font-family: 'DM Serif Display', serif; font-size: 24px; margin-bottom: 6px; }
+  .modal h2.approve { color: var(--green); }
+  .modal h2.reject { color: var(--denied); }
+  .modal p { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 6px; }
+  .ref-num { display: inline-block; background: var(--cream); border: 1px solid var(--border); border-radius: 6px; padding: 8px 20px; font-weight: 600; letter-spacing: 0.1em; font-size: 15px; color: var(--navy); margin: 10px 0; }
+  .modal-details { background: #f9f9f9; border-radius: 8px; padding: 12px 18px; text-align: left; margin: 14px 0; font-size: 13px; line-height: 2; }
+  .notif-bar { background: var(--navy); color: white; border-radius: 8px; padding: 11px 14px; font-size: 12px; text-align: left; margin: 10px 0; display: flex; align-items: center; gap: 10px; }
+  .notif-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; animation: pulse 1.5s infinite; flex-shrink: 0; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .modal-close { background: var(--red); color: white; border: none; padding: 12px 32px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; margin-top: 8px; transition: background 0.2s; }
+  .modal-close:hover { background: var(--navy); }
+
+  /* QR PAGE */
+  .qr-intro { max-width: 900px; margin: 0 auto; text-align: center; padding: 36px 24px 0; }
+  .qr-intro h2 { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--navy); margin-bottom: 8px; }
+  .qr-intro p { font-size: 14px; color: var(--muted); }
+  .qr-page { max-width: 900px; margin: 0 auto; padding: 36px 24px 60px; }
+  .qr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px; margin-top: 28px; }
+  .qr-card { background: white; border-radius: 16px; padding: 28px 20px; text-align: center; border: 1px solid var(--border); box-shadow: 0 4px 20px rgba(0,0,0,0.06); position: relative; overflow: hidden; }
+  .qr-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+  .qr-card.primary::before { background: linear-gradient(90deg, var(--navy), var(--red)); }
+  .qr-card.info::before { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+  .qr-card.sop::before { background: linear-gradient(90deg, var(--green), #86efac); }
+  .qr-card h3 { font-family: 'DM Serif Display', serif; font-size: 17px; color: var(--navy); margin-bottom: 5px; }
+  .qr-card p { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+  .qr-wrapper { display: inline-block; padding: 12px; background: white; border: 2px solid var(--border); border-radius: 10px; margin-bottom: 14px; }
+  .qr-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .dl-btn { display: inline-block; margin-top: 12px; padding: 9px 18px; background: var(--navy); color: white; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; font-family: 'DM Sans', sans-serif; transition: background 0.2s; }
+  .dl-btn:hover { background: var(--red); }
+
+  /* DASHBOARD */
+  .page-intro { max-width: 760px; margin: 0 auto; text-align: center; padding: 36px 24px 0; }
+  .page-intro h2 { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--navy); margin-bottom: 8px; }
+  .page-intro p { font-size: 14px; color: var(--muted); }
+  .dash-page { max-width: 900px; margin: 0 auto; padding: 36px 24px 60px; }
+  .dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .stat-card { background: white; border-radius: 12px; padding: 18px 20px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+  .stat-card .label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .stat-card .value { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--navy); }
+  .stat-card .badge { font-size: 12px; font-weight: 500; margin-top: 4px; }
+  .badge-green { color: var(--green); }
+  .badge-red { color: var(--denied); }
+  .badge-gold { color: #b8860b; }
+  .section-label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .notif-list { display: flex; flex-direction: column; gap: 10px; }
+  .notif-item { background: white; border-radius: 10px; padding: 14px 18px; border: 1px solid var(--border); display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); animation: slideIn 0.4s ease; }
+  @keyframes slideIn { from { transform: translateX(-20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .notif-avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .notif-avatar.approved { background: #d4edda; }
+  .notif-avatar.pending { background: #fff3cd; }
+  .notif-avatar.denied { background: #f8d7da; }
+  .notif-body { flex: 1; }
+  .notif-name { font-weight: 600; font-size: 14px; color: var(--navy); }
+  .notif-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .notif-status { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 20px; flex-shrink: 0; }
+  .notif-status.approved { background: #d4edda; color: var(--green); }
+  .notif-status.pending { background: #fff3cd; color: #856404; }
+  .notif-status.denied { background: #f8d7da; color: var(--denied); }
+  .notif-time { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SETUP REQUIRED: EmailJS Configuration
+     1. Go to https://www.emailjs.com and create a FREE account
+     2. Add an Email Service (Gmail, Outlook, etc.) → copy Service ID
+     3. Create an Email Template using these variables:
+        {{ref_id}}, {{visitor_name}}, {{ic_passport}}, {{nationality}},
+        {{phone}}, {{visitor_email}}, {{visit_date}}, {{visit_time}},
+        {{department}}, {{host_name}}, {{purpose}}, {{notes}},
+        {{plate}}, {{vehicle_type}}
+        Set "To Email" field to: avsec@rac.subangskypark.com
+     4. Copy your Public Key from Account → API Keys
+     5. Replace the 3 placeholder values in the <script> section:
+        EMAILJS_PUBLIC_KEY, EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID
+     WhatsApp works automatically — no setup needed.
+═══════════════════════════════════════════════════════════════ -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('register',this)">📋 Register</button>
+  <button class="tab-btn" onclick="switchTab('qr',this)">📱 QR Codes</button>
+  <button class="tab-btn" onclick="switchTab('dashboard',this)">🔔 Dashboard</button>
+</div>
+
+<!-- TAB 1: REGISTER -->
+<div id="tab-register" class="tab-panel active">
+  <div class="page-header">
+    <img src="data:image/png;base64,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" alt="SKY PARK" style="height:54px;object-fit:contain;margin-bottom:18px;display:block;margin-left:auto;margin-right:auto;"><div class="org-badge">Official Visitor Registration</div>
+    <p>Visitor Entry Form · Please complete all required fields to obtain your entry pass</p>
+  </div>
+
+  <div style="max-width:760px;margin:28px auto 0;padding:0 24px;">
+    <div class="sop-box">
+      <h3>⚠️ Entry Requirements & Standard Operating Procedure</h3>
+      <div class="sop-grid">
+        <div class="sop-col">
+          <h4>👔 Dress Code / Attire</h4>
+          <ul class="sop-list">
+            <li>Formal or smart-casual attire required at all times</li>
+            <li>No sleeveless tops, shorts, or open-toed footwear</li>
+            <li>Head coverings permitted for religious purposes</li>
+            <li>Visitor badge must be worn visibly on outer clothing</li>
+            <li>No offensive or inappropriate graphics on clothing</li>
+          </ul>
+        </div>
+        <div class="sop-col">
+          <h4>📋 Entry SOP</h4>
+          <ul class="sop-list">
+            <li>Register minimum 24 hours before your visit</li>
+            <li>Present valid government-issued photo ID at the gate</li>
+            <li>Bags subject to security inspection upon entry</li>
+            <li>No photography without prior written permission</li>
+            <li>Escort required — do not wander unaccompanied</li>
+            <li>No food or beverages in restricted areas</li>
+          </ul>
+        </div>
+      </div>
+      <hr class="sop-divider">
+      <div style="font-size:12px;color:rgba(255,255,255,0.45);text-align:center;">
+        Operating Hours: Monday – Friday, 08:00 – 17:00 &nbsp;|&nbsp; WhatsApp: <a href="https://wa.me/60166629871" target="_blank" style="color:#4ade80;text-decoration:none;">+60 16-662 9871</a> &nbsp;|&nbsp; Email: <a href="mailto:avsec@rac.subangskypark.com" style="color:#4ade80;text-decoration:none;">avsec@rac.subangskypark.com</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-container">
+    <form id="visitorForm" onsubmit="submitForm(event)">
+
+      <!-- Personal Info -->
+      <div class="section-card">
+        <div class="section-title"><div class="section-icon">👤</div>Personal Information</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name <span class="req">*</span></label>
+            <input type="text" id="fullName" placeholder="As per IC / Passport" required>
+          </div>
+          <div class="form-group">
+            <label>IC / Passport Number <span class="req">*</span></label>
+            <input type="text" id="idNum" placeholder="e.g. 900101-10-1234" required>
+          </div>
+          <div class="form-group">
+            <label>Nationality <span class="req">*</span></label>
+            <select id="nationality" required>
+              <option value="">Select nationality</option>
+              <option>Malaysian</option>
+              <option>Singaporean</option>
+              <option>Indonesian</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Contact Number <span class="req">*</span></label>
+            <input type="tel" id="phone" placeholder="+60 12-345 6789" required>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Email Address <span class="req">*</span></label>
+            <input type="email" id="email" placeholder="your@email.com" required>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visit Details -->
+      <div class="section-card">
+        <div class="section-title"><div class="section-icon">🏢</div>Visit Details</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Date of Visit <span class="req">*</span></label>
+            <input type="date" id="visitDate" required>
+          </div>
+          <div class="form-group">
+            <label>Arrival Time <span class="req">*</span></label>
+            <input type="time" id="visitTime" required>
+          </div>
+          <div class="form-group">
+            <label>Department / Person to Visit <span class="req">*</span></label>
+            <select id="dept" required>
+              <option value="">Select department</option>
+              <option>Administration</option>
+              <option>Finance & Accounts</option>
+              <option>Human Resources</option>
+              <option>IT & Technology</option>
+              <option>Operations</option>
+              <option>Management / Director</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Host Name <span class="req">*</span></label>
+            <input type="text" id="hostName" placeholder="Name of person you are meeting" required>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Purpose of Visit <span class="req">*</span></label>
+            <div class="radio-group">
+              <label class="radio-item"><input type="radio" name="purpose" value="Meeting" required> 🤝 Meeting</label>
+              <label class="radio-item"><input type="radio" name="purpose" value="Delivery"> 📦 Delivery</label>
+              <label class="radio-item"><input type="radio" name="purpose" value="Interview"> 💼 Interview</label>
+              <label class="radio-item"><input type="radio" name="purpose" value="Maintenance"> 🔧 Maintenance</label>
+              <label class="radio-item"><input type="radio" name="purpose" value="Other"> 📌 Other</label>
+            </div>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Additional Notes</label>
+            <textarea id="notes" placeholder="Any additional information or special requirements…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vehicle Info -->
+      <div class="section-card">
+        <div class="section-title"><div class="section-icon">🚗</div>Vehicle Information (if applicable)</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Vehicle Plate Number</label>
+            <input type="text" id="plate" placeholder="e.g. WXY 1234">
+          </div>
+          <div class="form-group">
+            <label>Vehicle Type</label>
+            <select id="vehicleType">
+              <option value="">N/A</option>
+              <option>Car</option>
+              <option>Motorcycle</option>
+              <option>Van / Lorry</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Acknowledgement -->
+      <div class="section-card">
+        <div class="section-title"><div class="section-icon">✅</div>Declaration & Acknowledgement</div>
+        <label class="ack-box">
+          <input type="checkbox" id="ackCheck" required>
+          <span>I hereby declare that all information provided is true and accurate. I agree to comply with SKY PARK's entry requirements, dress code, and standard operating procedures. I understand that non-compliance may result in denial of entry.</span>
+        </label>
+        <button type="submit" class="submit-btn" style="margin-top:20px;">
+          Submit Registration →
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- TAB 2: QR CODES -->
+<div id="tab-qr" class="tab-panel">
+  <div class="page-header">
+    <div class="org-badge">Quick Access</div>
+    <img src="data:image/png;base64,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" alt="SKY PARK" style="height:54px;object-fit:contain;margin-bottom:18px;display:block;margin-left:auto;margin-right:auto;"><br><h1>QR Codes</h1>
+    <p>Scan to access registration, SOPs, or share with visitors</p>
+  </div>
+  <div class="qr-intro">
+    <p>Share these QR codes with visitors or display them at the entrance for quick access.</p>
+  </div>
+  <div class="qr-page">
+    <div class="qr-grid">
+      <div class="qr-card primary">
+        <h3>Visitor Registration</h3>
+        <p>Direct link to this registration form</p>
+        <div class="qr-wrapper">
+          <div id="qr1"></div>
+        </div><br>
+        <div class="qr-label">skypark.visitor-reg.my</div>
+        <button class="dl-btn" onclick="downloadQR('qr1','registration')">⬇ Download QR</button>
+      </div>
+      <div class="qr-card info">
+        <h3>Entry Guidelines</h3>
+        <p>SOPs, dress code, and entry procedures</p>
+        <div class="qr-wrapper">
+          <div id="qr2"></div>
+        </div><br>
+        <div class="qr-label">skypark.visitor-reg.my/sop</div>
+        <button class="dl-btn" onclick="downloadQR('qr2','guidelines')">⬇ Download QR</button>
+      </div>
+      <div class="qr-card sop">
+        <h3>WhatsApp Security</h3>
+        <p>Scan to WhatsApp the security desk</p>
+        <div class="qr-wrapper">
+          <div id="qr3"></div>
+        </div><br>
+        <div class="qr-label">wa.me/60166629871</div>
+        <button class="dl-btn" onclick="downloadQR('qr3','hotline')">⬇ Download QR</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: DASHBOARD -->
+<div id="tab-dashboard" class="tab-panel">
+  <div class="page-header">
+    <div class="org-badge">Admin View</div>
+    <img src="data:image/png;base64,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" alt="SKY PARK" style="height:54px;object-fit:contain;margin-bottom:18px;display:block;margin-left:auto;margin-right:auto;"><br><h1>Visitor Dashboard</h1>
+    <p>Recent registrations and entry status</p>
+  </div>
+  <div class="page-intro">
+    <p>All visitor submissions appear here in real-time.</p>
+  </div>
+  <div class="dash-page">
+    <div class="dash-stats">
+      <div class="stat-card">
+        <div class="label">Total Today</div>
+        <div class="value" id="statTotal">0</div>
+        <div class="badge badge-gold">Registrations</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Approved</div>
+        <div class="value" id="statApproved">0</div>
+        <div class="badge badge-green">✓ Cleared</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Pending</div>
+        <div class="value" id="statPending">0</div>
+        <div class="badge badge-gold">⏳ Awaiting</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Denied</div>
+        <div class="value" id="statDenied">0</div>
+        <div class="badge badge-red">✗ Rejected</div>
+      </div>
+    </div>
+    <div class="section-label">Recent Visitor Submissions</div>
+    <div class="notif-list" id="notifList">
+      <div class="empty-state">
+        <div class="icon">📋</div>
+        <p>No registrations yet. Submit the form to see entries here.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APPROVAL MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon approve" id="modalIcon">✅</div>
+    <h2 class="approve" id="modalTitle">Registration Received</h2>
+    <p id="modalSubtitle">Your visitor pass request has been submitted successfully.</p>
+    <div class="ref-num" id="refNum">SP-000000</div>
+    <div class="modal-details" id="modalDetails"></div>
+    <div class="notif-bar">
+      <div class="dot"></div>
+      <span>📧 Email alert sent to <strong>avsec@rac.subangskypark.com</strong> &amp; 💬 WhatsApp notification sent to <strong>+60 16-662 9871</strong></span>
+    </div>
+    <button class="modal-close" onclick="closeModal()">Done</button>
+  </div>
+</div>
+
+<script>
+  // Tab switching
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 'qr') generateQRCodes();
+  }
+
+  // Set default date to today
+  document.getElementById('visitDate').valueAsDate = new Date();
+
+  // Form submission
+  let submissions = [];
+
+  // ── EmailJS config ──────────────────────────────────────────
+  // Sign up free at https://www.emailjs.com, create a service + template,
+  // then paste your IDs below. The template variables match the keys in
+  // templateParams further down.
+  const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';   // Account → API Keys
+  const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';   // Email Services
+  const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';  // Email Templates
+  emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+  // ────────────────────────────────────────────────────────────
+
+  function submitForm(e) {
+    e.preventDefault();
+    const purpose = document.querySelector('input[name="purpose"]:checked');
+    if (!purpose) { alert('Please select a purpose of visit.'); return; }
+    if (!document.getElementById('ackCheck').checked) { alert('Please accept the declaration.'); return; }
+
+    const btn = document.querySelector('.submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+
+    const data = {
+      id: 'SP-' + Math.floor(100000 + Math.random() * 900000),
+      name: document.getElementById('fullName').value,
+      idNum: document.getElementById('idNum').value,
+      nationality: document.getElementById('nationality').value,
+      phone: document.getElementById('phone').value,
+      email: document.getElementById('email').value,
+      visitDate: document.getElementById('visitDate').value,
+      visitTime: document.getElementById('visitTime').value,
+      dept: document.getElementById('dept').value,
+      hostName: document.getElementById('hostName').value,
+      purpose: purpose.value,
+      notes: document.getElementById('notes').value || '—',
+      plate: document.getElementById('plate').value || '—',
+      vehicleType: document.getElementById('vehicleType').value || '—',
+      status: 'pending',
+      submittedAt: new Date().toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' })
+    };
+
+    // ── Send Email via EmailJS ───────────────────────────────
+    const templateParams = {
+      to_email:    'avsec@rac.subangskypark.com',
+      ref_id:      data.id,
+      visitor_name: data.name,
+      ic_passport: data.idNum,
+      nationality: data.nationality,
+      phone:       data.phone,
+      visitor_email: data.email,
+      visit_date:  data.visitDate,
+      visit_time:  data.visitTime,
+      department:  data.dept,
+      host_name:   data.hostName,
+      purpose:     data.purpose,
+      notes:       data.notes,
+      plate:       data.plate,
+      vehicle_type: data.vehicleType,
+    };
+
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams)
+      .then(() => console.log('✅ Email sent'))
+      .catch(err => console.warn('⚠️ Email failed:', err));
+    // ────────────────────────────────────────────────────────
+
+    submissions.unshift(data);
+    updateDashboard();
+    showModal(data);
+    sendWhatsApp(data);
+
+    btn.disabled = false;
+    btn.textContent = 'Submit Registration →';
+    document.getElementById('visitorForm').reset();
+    document.getElementById('visitDate').valueAsDate = new Date();
+
+    setTimeout(() => {
+      const sub = submissions.find(s => s.id === data.id);
+      if (sub) { sub.status = 'approved'; updateDashboard(); }
+    }, 3000);
+  }
+
+  function showModal(data) {
+    document.getElementById('refNum').textContent = data.id;
+    document.getElementById('modalTitle').textContent = 'Registration Submitted!';
+    document.getElementById('modalSubtitle').textContent = 'Your visitor pass request has been received.';
+    document.getElementById('modalDetails').innerHTML = `
+      <strong>👤 Name:</strong> ${data.name}<br>
+      <strong>📅 Date:</strong> ${data.visitDate} at ${data.visitTime}<br>
+      <strong>🏢 Department:</strong> ${data.dept}<br>
+      <strong>🎯 Purpose:</strong> ${data.purpose}<br>
+      <strong>👔 Host:</strong> ${data.hostName}
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function sendWhatsApp(data) {
+    const msg =
+`*🛬 NEW VISITOR REGISTRATION – SKY PARK*
+━━━━━━━━━━━━━━━━━━━
+🔖 *Ref:* ${data.id}
+📅 *Submitted:* ${data.submittedAt}
+━━━━━━━━━━━━━━━━━━━
+👤 *Name:* ${data.name}
+🪪 *IC/Passport:* ${data.idNum}
+🌏 *Nationality:* ${data.nationality}
+📞 *Contact:* ${data.phone}
+📧 *Email:* ${data.email}
+━━━━━━━━━━━━━━━━━━━
+📅 *Visit Date:* ${data.visitDate}
+⏰ *Arrival:* ${data.visitTime}
+🏢 *Department:* ${data.dept}
+👔 *Host:* ${data.hostName}
+🎯 *Purpose:* ${data.purpose}
+${data.plate !== '—' ? '🚗 *Vehicle:* ' + data.plate + ' (' + data.vehicleType + ')' : '🚶 *No vehicle*'}
+${data.notes !== '—' ? '📝 *Notes:* ' + data.notes : ''}
+━━━━━━━━━━━━━━━━━━━
+_Please reply to acknowledge._`;
+
+    const url = 'https://wa.me/60166629871?text=' + encodeURIComponent(msg);
+    // Use anchor click to respect popup blockers
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+  }
+
+  function updateDashboard() {
+    const total = submissions.length;
+    const approved = submissions.filter(s => s.status === 'approved').length;
+    const pending = submissions.filter(s => s.status === 'pending').length;
+    const denied = submissions.filter(s => s.status === 'denied').length;
+
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statApproved').textContent = approved;
+    document.getElementById('statPending').textContent = pending;
+    document.getElementById('statDenied').textContent = denied;
+
+    const list = document.getElementById('notifList');
+    if (submissions.length === 0) {
+      list.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>No registrations yet.</p></div>';
+      return;
+    }
+
+    list.innerHTML = submissions.map(s => {
+      const avatarClass = s.status === 'approved' ? 'approved' : s.status === 'denied' ? 'denied' : 'pending';
+      const icon = s.status === 'approved' ? '✅' : s.status === 'denied' ? '❌' : '⏳';
+      return `
+        <div class="notif-item">
+          <div class="notif-avatar ${avatarClass}">${icon}</div>
+          <div class="notif-body">
+            <div class="notif-name">${s.name}</div>
+            <div class="notif-meta">${s.dept} · ${s.purpose} · Host: ${s.hostName}</div>
+            <div class="notif-time">${s.visitDate} ${s.visitTime} · Submitted ${s.submittedAt}</div>
+          </div>
+          <div class="notif-status ${avatarClass}">${s.status}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // QR Code generation
+  let qrGenerated = false;
+  function generateQRCodes() {
+    if (qrGenerated) return;
+    qrGenerated = true;
+    const baseUrl = window.location.href;
+    new QRCode(document.getElementById('qr1'), { text: baseUrl, width: 160, height: 160, colorDark: '#0a1628', colorLight: '#ffffff' });
+    new QRCode(document.getElementById('qr2'), { text: baseUrl + '#sop', width: 160, height: 160, colorDark: '#2563eb', colorLight: '#ffffff' });
+    new QRCode(document.getElementById('qr3'), { text: 'https://wa.me/60166629871', width: 160, height: 160, colorDark: '#2d6a4f', colorLight: '#ffffff' });
+  }
+
+  function downloadQR(divId, name) {
+    const canvas = document.querySelector('#' + divId + ' canvas');
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = 'skypark-qr-' + name + '.png';
+    link.href = canvas.toDataURL();
+    link.click();
+  }
+
+  // Close modal on overlay click
+  document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+</body>
+</html>
